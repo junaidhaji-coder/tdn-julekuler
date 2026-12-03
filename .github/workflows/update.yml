@@ -1,0 +1,44 @@
+name: Oppdater markedsdata
+
+on:
+  schedule:
+    - cron: "41 8-16 * * 1-5"   # UTC = 09:41–17:41 norsk vintertid, man–fre
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: market-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Installer yfinance
+        run: pip install --quiet yfinance
+      - name: Hent kurser
+        run: |
+          TICKERS=$(python3 tools/picks.py)
+          echo "Deltakertickere: $TICKERS"
+          set +e
+          python3 tools/update.py data/market.json $TICKERS
+          rc=$?
+          set -e
+          if [ $rc -eq 3 ]; then echo "Konkurransen er fryst – ingen oppdatering"; exit 0; fi
+          exit $rc
+      - name: Lagre
+        run: |
+          git config user.name "julekule-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/market.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Markedsdata $(date -u +%FT%H:%MZ)"
+          git pull --rebase
+          git push
