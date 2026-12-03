@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TDN Julekuler 2026/27</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: terminal-tight newsroom scoreboard, numbers first, almost no prose.
+   IDEA: a Bloomberg launchpad with one gold julekule hanging over it.
+   PICTURE: live leaderboard + rebased performance chart side by side.
+   COLOUR and TYPE: near-black panels, gold accent, pine hint, green/red for moves; Inter Tight + Plex Mono figures.
+   LAYOUT: header strip, countdown/KPI row, leaderboard|chart, participant cards, rules. */
+:root{color-scheme:dark;--bg:#07090c;--pn:#0f1318;--pn2:#151a21;--ln:#232a33;--ink:#e6e9ee;--mut:#8a94a3;--gold:#e3b341;--gold2:#a8822a;--pine:#1f4d3a;--up:#2fd17a;--dn:#ff5c5c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Inter Tight",system-ui,sans-serif;overflow-x:clip}
+.num,.mono{font-family:"IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.up{color:var(--up)}.dn{color:var(--dn)}.mut{color:var(--mut)}
+.wrap{max-width:1320px;margin:0 auto;padding:0 max(2vw,12px)}
+.pn{background:var(--pn);border:1px solid var(--ln);border-radius:6px}
+.ph{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;border-bottom:1px solid var(--ln);font-size:12px;color:var(--mut);font-weight:600}
+.ph b{color:var(--gold);font-weight:600}
+button,input{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{border-bottom:1px solid var(--ln);background:linear-gradient(180deg,#0d1a15 0%,var(--bg) 100%);position:relative;overflow:hidden}
+header::before{content:"";position:absolute;inset:0;opacity:.18;background-image:radial-gradient(#fff 0.8px,transparent 1.2px),radial-gradient(#fff .6px,transparent 1px);background-size:46px 46px,29px 29px;background-position:0 0,13px 19px;pointer-events:none}
+.hd{display:flex;align-items:center;gap:14px;padding:14px 0 12px;flex-wrap:wrap;position:relative}
+.hd svg{flex:none}
+.hd h1{margin:0;font-size:clamp(20px,3vw,28px);line-height:1.05;font-weight:700;letter-spacing:-.01em}
+.hd h1 span{color:var(--gold)}
+.hd .sub{color:var(--mut);font-size:12px}
+.hd .meta{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px}
+.chip{border:1px solid var(--ln);background:var(--pn);border-radius:99px;padding:4px 10px;white-space:nowrap}
+.chip.live{border-color:var(--gold2);color:var(--gold)}
+.chip i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--gold);margin-right:6px;vertical-align:1px;animation:pulse 2s infinite}
+@keyframes pulse{50%{opacity:.25}}
+.note{display:none;margin:10px 0 0;padding:8px 12px;border:1px solid #5a3b14;background:#1d150a;color:#f0c674;border-radius:6px;font-size:13px}
+</style>
+<header><div class="wrap">
+ <div class="hd">
+  <svg width="40" height="46" viewBox="0 0 40 46" aria-hidden="true"><path d="M20 0v7" stroke="#a8822a" stroke-width="1.5"/><rect x="15" y="6" width="10" height="6" rx="1.5" fill="#a8822a"/><defs><radialGradient id="g" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff3c4"/><stop offset=".35" stop-color="#e3b341"/><stop offset="1" stop-color="#6b4d10"/></radialGradient></defs><circle cx="20" cy="28" r="16" fill="url(#g)"/><path d="M5 26c10 4 20 4 30 0" stroke="#1f4d3a" stroke-width="2.4" fill="none"/><ellipse cx="14" cy="21" rx="4" ry="2.4" fill="#fff" opacity=".45" transform="rotate(-30 14 21)"/></svg>
+  <div><h1>TDN Julekuler <span>2026/27</span></h1><div class="sub">Aksjekonkurranse · Oslo Børs · 10.12.26–08.01.27</div></div>
+  <div class="meta"><span class="chip live" id="status"><i></i>Laster…</span><span class="chip" id="upd">Markedsdata: –</span></div>
+ </div>
+ <div class="note" id="note"></div>
+</div></header>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:12px 0}
+.kpi{padding:10px 12px}
+.kpi .l{font-size:11px;color:var(--mut);font-weight:600;display:flex;justify-content:space-between;gap:6px}
+.kpi .v{font-size:clamp(17px,2vw,22px);font-weight:600;margin-top:2px;white-space:nowrap}
+.kpi .s{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi.on{border-color:var(--gold2);box-shadow:inset 0 2px 0 var(--gold)}
+.kpi.done .v{color:var(--mut)}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis>:last-child{grid-column:1/-1}}
+</style>
+<div class="wrap"><section class="kpis" id="kpis">
+ <div class="kpi pn" id="cd0"><div class="l">Start <span>10.12 · close</span></div><div class="v num">–</div><div class="s">Startkurs = sluttkurs 10.12</div></div>
+ <div class="kpi pn" id="cd1"><div class="l">Byttefrist <span>23.12 · 16:00</span></div><div class="v num">–</div><div class="s">Bytte til sluttkurs 23.12</div></div>
+ <div class="kpi pn" id="cd2"><div class="l">Slutt <span>08.01 · close</span></div><div class="v num">–</div><div class="s">Stilling fryses etter close</div></div>
+ <div class="kpi pn" id="kx"><div class="l">OSEBX <span id="kxd">–</span></div><div class="v num" id="kxv">–</div><div class="s num" id="kxs">–</div></div>
+ <div class="kpi pn" id="kl"><div class="l">Leder <span id="kld"></span></div><div class="v" id="klv">–</div><div class="s num" id="kls">–</div></div>
+</section></div>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:8px}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+.lb{width:100%;border-collapse:collapse}
+.lb td,.lb th{padding:8px 10px;border-bottom:1px solid var(--ln);text-align:right;white-space:nowrap}
+.lb th{font-size:11px;color:var(--mut);font-weight:600}
+.lb td:nth-child(2),.lb th:nth-child(2){text-align:left;white-space:normal}
+.lb tr:last-child td{border-bottom:0}
+.lb .rk{width:34px;color:var(--mut);text-align:center}
+.lb tr.first .rk{color:var(--gold);font-weight:700}
+.lb .nm{font-weight:600}.lb .pk{font-size:11px;color:var(--mut);font-family:"IBM Plex Mono",monospace}
+.lb .ret{font-size:15px;font-weight:600}
+.bar{height:3px;background:var(--pn2);border-radius:2px;margin-top:4px;position:relative;overflow:hidden}
+.bar b{position:absolute;top:0;bottom:0;border-radius:2px}
+.lb tr.ix td{background:#0b0e12;color:var(--mut)}
+.fig{position:relative;min-height:330px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.leg{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px;border-top:1px solid var(--ln)}
+.leg button{background:var(--pn2);border:1px solid var(--ln);border-radius:4px;padding:4px 8px;font-size:12px;cursor:pointer;min-height:30px;display:flex;align-items:center;gap:6px}
+.leg button.off{opacity:.35}
+.leg i{width:12px;height:3px;border-radius:2px;display:inline-block}
+.tip{position:absolute;pointer-events:none;background:#0a0d11ee;border:1px solid var(--ln);border-radius:4px;padding:6px 8px;font-size:12px;display:none;z-index:2;min-width:150px}
+.tip div{display:flex;justify-content:space-between;gap:12px}
+</style>
+<div class="wrap"><section class="main">
+ <div class="pn"><div class="ph"><span><b>Resultatliste</b></span><span id="lbnote">Totalavkastning inkl. utbytte</span></div>
+  <div style="overflow-x:auto"><table class="lb"><thead><tr><th class="rk">#</th><th>Deltaker</th><th>I dag</th><th>Avkastning</th><th>vs OSEBX</th></tr></thead><tbody id="lb"><tr><td colspan="5" class="mut" style="text-align:center;padding:24px">Laster…</td></tr></tbody></table></div>
+ </div>
+ <div class="pn" style="display:flex;flex-direction:column"><div class="ph"><span><b>Utvikling</b> <span id="chT">rebasert 100</span></span><span id="chS"></span></div>
+  <div class="fig" id="fig" style="flex:1"><svg id="ch" role="img" aria-label="Utvikling per deltaker mot OSEBX"></svg><div class="tip" id="tip"></div></div>
+  <div class="leg" id="leg"></div>
+ </div>
+</section></div>
+
+<style>
+.parts{margin:12px 0}
+.ptop{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+.ptop h2{font-size:15px;margin:0;font-weight:600}
+.btn{background:var(--gold);color:#1a1404;border:0;border-radius:5px;padding:0 14px;min-height:38px;font-weight:600;cursor:pointer}
+.btn:hover{filter:brightness(1.08)}
+.btn:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,370px),1fr));gap:8px}
+.card .ch{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--ln)}
+.card .sw{width:4px;align-self:stretch;border-radius:2px;flex:none}
+.card .ch input{flex:1;background:transparent;border:1px solid transparent;border-radius:4px;padding:5px 6px;font-size:16px;font-weight:600}
+.card .ch input:hover{border-color:var(--ln)}
+.card .tot{font-size:16px;font-weight:600;white-space:nowrap}
+.del{background:transparent;border:1px solid var(--ln);border-radius:4px;color:var(--mut);min-height:30px;padding:0 8px;cursor:pointer;font-size:12px;white-space:nowrap}
+.del.arm{border-color:var(--dn);color:var(--dn)}
+.st{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
+.st th{font-size:11px;color:var(--mut);font-weight:600;padding:6px 8px 2px;text-align:right}
+.st th:first-child,.st td:first-child{text-align:left}
+.st td{padding:5px 8px;text-align:right;white-space:nowrap;border-top:1px solid #1a2028}
+.st td:first-child,.st th:first-child{white-space:normal;width:27%}.st td{overflow:hidden;text-overflow:ellipsis}
+.tk{width:100%;max-width:92px;background:var(--pn2);border:1px solid var(--ln);border-radius:4px;padding:5px 7px;font:500 16px "IBM Plex Mono",monospace;text-transform:uppercase}
+.tk:disabled{border-color:transparent;background:transparent;padding-left:0;color:var(--ink);opacity:1}
+.co{display:block;font-size:11px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st td.num{font-size:12px;letter-spacing:-.02em}.tk::placeholder{text-transform:none;font-family:'Inter Tight';font-size:13px}.co.warn{color:#f0c674;white-space:normal;line-height:1.25}
+.sw2{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 10px;border-top:1px solid var(--ln);font-size:12px;color:var(--mut)}
+.sw2 .tk{width:84px;font-size:16px}
+.sw2 .lk{margin-left:auto}
+.empty{padding:28px;text-align:center;color:var(--mut)}
+@media(max-width:600px){.st td:first-child,.st th:first-child{width:34%}}
+</style>
+<div class="wrap"><section class="parts">
+ <div class="ptop"><h2>Deltakere og aksjer</h2><button class="btn" id="add">+ Legg til deltaker</button></div>
+ <div class="grid" id="cards"><div class="pn empty">Laster deltakere…</div></div>
+ <datalist id="uni"></datalist>
+</section></div>
+
+<style>
+footer{margin:6px 0 28px}
+details.pn summary{cursor:pointer;padding:10px 12px;font-weight:600;color:var(--gold);font-size:13px;min-height:40px}
+details ul{margin:0;padding:0 14px 12px 30px;color:var(--mut);font-size:13px;columns:2 320px;column-gap:28px}
+details li{margin:3px 0;break-inside:avoid}
+.ft{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--mut);font-size:11px;margin-top:8px}
+</style>
+<div class="wrap"><footer>
+ <details class="pn"><summary>Regler</summary><ul>
+  <li>Start: sluttkurs 10.12.2026. Slutt: sluttkurs 08.01.2027.</li>
+  <li>To Oslo Børs-aksjer per deltaker, likevektet 50/50.</li>
+  <li>Bytte av én eller begge aksjer til sluttkurs 23.12.2026. Frist kl. 16:00.</li>
+  <li>Ved bytte rebalanseres porteføljen 50/50; opptjent avkastning beholdes og videreføres (rentes rente).</li>
+  <li>Utbytte inngår i totalavkastningen (reinvestert på eks-dato).</li>
+  <li>Ingen krav til likviditet eller minstekurs. Høyest totalavkastning vinner.</li>
+  <li>Offisiell avkastning er 0,00 % til sluttkurs 10.12 er registrert.</li>
+  <li>Stillingen fryses automatisk etter close 08.01.2027.</li>
+ </ul></details>
+ <div class="ft"><span>Kilde: Yahoo Finance (yfinance), forsinket ca. 15 min · auto-oppdatering hver time i børstiden (GitHub Actions)</span><span id="ft2"></span></div>
+</footer></div>
+
+<script>
+{
+const S='2026-12-10',C='2026-12-23',E='2027-01-08';
+const TS=Date.UTC(2026,11,10,15,25),TW=Date.UTC(2026,11,23,15,0),TE=Date.UTC(2027,0,8,15,25);
+const SESS=['2026-12-10','2026-12-11','2026-12-14','2026-12-15','2026-12-16','2026-12-17','2026-12-18','2026-12-21','2026-12-22','2026-12-23','2026-12-28','2026-12-29','2026-12-30','2027-01-04','2027-01-05','2027-01-06','2027-01-07','2027-01-08'];
+const COL=['#e3b341','#5ab0ff','#c792ea','#4fd1c5','#ff9e64','#f472b6','#a3e635','#94a3b8','#ffd580','#7dd3fc'];
+const col=i=>COL[i]||`hsl(${(i*67)%360} 70% 65%)`;
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=(v,d=2)=>v.toLocaleString('nb-NO',{minimumFractionDigits:d,maximumFractionDigits:d});
+const pct=v=>v==null||!isFinite(v)?'–':(v>0?'+':v<0?'−':'')+nf(Math.abs(v*100))+' %';
+const pc=v=>pct(v).replace(' %','%');
+const pp=v=>v==null||!isFinite(v)?'–':(v>0?'+':v<0?'−':'')+nf(Math.abs(v*100))+' pp';
+const cls=v=>v>1e-9?'up':v<-1e-9?'dn':'';
+const norm=t=>String(t||'').toUpperCase().trim().replace(/\.OL$/,'').replace(/[^A-Z0-9\-]/g,'').slice(0,12);
+const dm=d=>d?d.slice(8,10)+'.'+d.slice(5,7):'';
+let M=null,P=[],API=null,busy=0,lastJ='',canWrite=true,trc={},hidden=new Set(),armed=null,st={},Q={};
+
+function note(t){const n=$('#note');n.textContent=t||'';n.style.display=t?'block':'none'}
+function tr(t){if(t in trc)return trc[t];const s=M&&M.t[t];if(!s)return trc[t]=null;
+ const r=[];let pc=null,v=null;s.c.forEach((c,i)=>{if(pc==null){if(c!=null){pc=c;v=1}r.push(v);return}const cc=c??pc;v=v*(cc+(s.dv[M.dates[i]]||0))/pc;pc=cc;r.push(v)});return trc[t]=r}
+function li(a){for(let i=a.length-1;i>=0;i--)if(a[i]!=null)return i;return -1}
+function quote(t){const s=M&&M.t[t];if(!s)return null;const i=li(s.c);if(i<0)return null;let j=i-1;while(j>=0&&s.c[j]==null)j--;const l=s.c[i];return{n:s.n,l,d:j>=0?l/s.c[j]-1:null,y:s.y?l/s.y-1:null}}
+function off(d){if(!M)return -1;const i=M.dates.indexOf(d);if(i<0)return -1;if(i===M.dates.length-1&&!M.closed)return -1;return i}
+function ratio(t,k,b){const r=tr(t);if(!r||r[k]==null||r[b]==null)return 1;return r[k]/r[b]}
+function hold(p){const a=p.a||'',b=p.b||'',c=p.c||a,d=p.d||b;return{a,b,c,d,ch:!!(a&&b)&&[c,d].sort().join()!==[a,b].sort().join()}}
+function val(p,k,base,iC){const h=hold(p);if(!h.a||!h.b)return null;
+ if(iC<0||k<=iC||!h.ch)return .5*ratio(h.a,k,base)+.5*ratio(h.b,k,base);
+ const vC=.5*ratio(h.a,iC,base)+.5*ratio(h.b,iC,base);return vC*(.5*ratio(h.c,k,iC)+.5*ratio(h.d,k,iC))}
+function ixv(k,b){const c=M.idx.c;let x=k,y=b;while(x>0&&c[x]==null)x--;while(y>0&&c[y]==null)y--;return c[x]&&c[y]?c[x]/c[y]:null}
+
+function calc(){
+ st={iS:off(S),iC:off(C),iE:off(E),n:M?M.dates.length:0};
+ let kE=-1;if(M)M.dates.forEach((d,i)=>{if(d<=E)kE=i});st.kE=kE;st.started=st.iS>=0;st.final=st.iE>=0;
+ const {iS,iC}=st;
+ st.rows=P.map((p,i)=>{let r=0,d=null;if(st.started){const v=val(p,kE,iS,iC);r=v==null?null:v-1;if(kE-1>=iS&&v!=null)d=v/val(p,kE-1,iS,iC)-1}return{p,i,r,d}});
+ st.ix=st.started?ixv(kE,iS)-1:0;
+ st.ixd=M&&st.n>1?ixv(st.n-1,st.n-2)-1:null;
+ st.rank=[...st.rows].sort((a,b)=>st.started?((b.r??-9)-(a.r??-9)):(a.p.o||0)-(b.p.o||0));
+}
+
+function renderTop(){
+ const s=$('#status');
+ s.innerHTML=st.final?'Endelig resultat · fryst':!st.started?'<i></i>Før start':(st.iC>=0?'<i></i>Pågår · etter bytte':'<i></i>Pågår');
+ if(M){const u=new Date(M.updated);$('#upd').textContent='Markedsdata: '+u.toLocaleString('nb-NO',{timeZone:'Europe/Oslo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(',','');
+  $('#ft2').textContent='Siste kurs '+dm(M.last)+(M.closed?' (close)':' (intradag)');
+  const q=M.idx.c,l=li(q);$('#kxv').textContent=nf(q[l]);$('#kxd').innerHTML=`<span class="${cls(st.ixd)}">${pct(st.ixd)}</span>`;
+  $('#kxs').innerHTML=st.started?`Konkurranse <span class="${cls(st.ix)}">${pct(st.ix)}</span>`:'Konkurranse 0,00 %';}
+ const L=st.rank&&st.rank[0];
+ if(L&&st.started&&L.r!=null){$('#klv').textContent=L.p.name||'–';$('#kls').innerHTML=`<span class="${cls(L.r)}">${pct(L.r)}</span>`;$('#kld').textContent=st.final?'Vinner':''}
+ else{$('#klv').textContent='–';$('#kls').textContent='Avgjøres fra 10.12'}
+}
+
+function renderLB(){
+ const tb=$('#lb');if(!P.length){tb.innerHTML='<tr><td colspan="5" class="mut" style="text-align:center;padding:24px">Ingen deltakere ennå</td></tr>';return}
+ const mx=Math.max(.0001,...st.rows.map(r=>Math.abs(r.r||0)),Math.abs(st.ix||0));
+ const row=(x,k)=>{const h=hold(x.p),pk=(st.iC>=0&&h.ch?[h.c,h.d]:[h.a,h.b]).filter(Boolean).join(' · ')||'Mangler aksjer';
+  const w=Math.abs(x.r||0)/mx*50,bl=(x.r||0)>=0?`left:50%;width:${w}%;background:var(--up)`:`right:50%;width:${w}%;background:var(--dn)`;
+  return `<tr class="${st.started&&k===0?'first':''}"><td class="rk num">${st.started?k+1:'–'}</td><td><div class="nm"><span style="color:${col(x.i)}">■</span> ${esc(x.p.name||'Uten navn')}</div><div class="pk">${esc(pk)}</div></td>
+  <td class="num ${cls(x.d)}">${pct(x.d)}</td><td><div class="ret num ${cls(x.r)}">${pct(x.r)}</div><div class="bar"><b style="${bl}"></b></div></td><td class="num ${cls(x.r-st.ix)}">${st.started&&x.r!=null?pp(x.r-st.ix):'–'}</td></tr>`};
+ tb.innerHTML=st.rank.map(row).join('')+`<tr class="ix"><td class="rk">–</td><td>OSEBX</td><td class="num">${st.started?pct(st.ixd):'–'}</td><td class="num">${pct(st.ix)}</td><td></td></tr>`;
+ $('#lbnote').textContent=st.final?'Endelig · '+dm(E):st.started?'Inkl. utbytte · per '+dm(M.dates[st.kE]):'Offisielt 0,00 % til close 10.12';
+}
+
+function series(){
+ if(!M||!st.n)return null;
+ if(st.started){const pts=[];SESS.forEach((d,x)=>{const k=M.dates.indexOf(d);if(k>=0&&k<=st.kE)pts.push({x,k,d})});
+  return{xs:SESS.length,pts,base:st.iS,iC:st.iC,title:'rebasert 100 ved start 10.12',lab:SESS}}
+ const b=Math.max(0,st.n-21),pts=[];for(let k=b;k<st.n;k++)pts.push({x:k-b,k,d:M.dates[k]});
+ return{xs:st.n-b,pts,base:b,iC:-1,title:'forhåndsvisning · siste 20 dager',lab:M.dates.slice(b)}
+}
+function drawChart(){
+ const s=$('#ch'),W=s.clientWidth,H=s.clientHeight,sr=series();if(!sr||!W){s.innerHTML='';return}
+ $('#chT').textContent=sr.title;$('#chS').textContent=st.started?'':'Ikke offisielt';
+ const lines=st.rows.filter(r=>hold(r.p).a&&hold(r.p).b).map(r=>({id:r.p.id,name:r.p.name||'–',c:col(r.i),v:sr.pts.map(p=>100*val(r.p,p.k,sr.base,sr.iC))}));
+ lines.push({id:'_ix',name:'OSEBX',c:'#d7dde5',dash:1,v:sr.pts.map(p=>{const q=ixv(p.k,sr.base);return q?100*q:null})});
+ const vis=lines.filter(l=>!hidden.has(l.id));
+ let lo=Infinity,hi=-Infinity;vis.forEach(l=>l.v.forEach(v=>{if(v!=null){lo=Math.min(lo,v);hi=Math.max(hi,v)}}));
+ if(!isFinite(lo)){lo=99;hi=101}const pad=Math.max(.6,(hi-lo)*.12);lo-=pad;hi+=pad;
+ const nar=W<520,L=nar?36:46,R=12,T=12,B=24,xw=W-L-R,yh=H-T-B;
+ const X=x=>L+(sr.xs<2?xw/2:x/(sr.xs-1)*xw),Y=v=>T+(hi-v)/(hi-lo)*yh;
+ const step=(hi-lo)/4;let g='';for(let i=0;i<=4;i++){const v=lo+step*i,y=Y(v);g+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="#1c232c"/><text x="${L-6}" y="${y+4}" fill="#8a94a3" font-size="11" text-anchor="end" font-family="IBM Plex Mono">${nf(v,nar?0:1)}</text>`}
+ if(lo<100&&hi>100)g+=`<line x1="${L}" x2="${W-R}" y1="${Y(100)}" y2="${Y(100)}" stroke="#a8822a" stroke-dasharray="2 3"/>`;
+ const ev=Math.max(1,Math.ceil(sr.xs/(nar?4:8)));for(let x=0;x<sr.xs;x+=ev)g+=`<text x="${X(x)}" y="${H-6}" fill="#8a94a3" font-size="11" text-anchor="middle" font-family="IBM Plex Mono">${dm(sr.lab[x])}</text>`;
+ if(st.started){const xc=SESS.indexOf(C);g+=`<line x1="${X(xc)}" x2="${X(xc)}" y1="${T}" y2="${H-B}" stroke="#2c3540" stroke-dasharray="3 3"/><text x="${X(xc)+4}" y="${T+10}" fill="#8a94a3" font-size="10">Bytte</text>`}
+ vis.forEach(l=>{let d='';l.v.forEach((v,i)=>{if(v!=null)d+=(d?'L':'M')+X(sr.pts[i].x).toFixed(1)+' '+Y(v).toFixed(1)});
+  g+=`<path d="${d}" fill="none" stroke="${l.c}" stroke-width="${l.dash?1.4:2}" ${l.dash?'stroke-dasharray="5 4"':''} stroke-linejoin="round"/>`;
+  const li2=l.v.length-1;if(li2>=0&&l.v[li2]!=null)g+=`<circle cx="${X(sr.pts[li2].x)}" cy="${Y(l.v[li2])}" r="3" fill="${l.c}"/>`});
+ g+=`<line id="hl" y1="${T}" y2="${H-B}" stroke="#56606d" style="display:none"/><rect x="${L}" y="${T}" width="${xw}" height="${yh}" fill="transparent" id="hit"/>`;
+ s.innerHTML=g;
+ const tip=$('#tip'),hl=s.querySelector('#hl'),hit=s.querySelector('#hit');
+ const mv=e=>{const r=s.getBoundingClientRect(),mx=e.clientX-r.left;let bi=0,bd=1e9;sr.pts.forEach((p,i)=>{const dd=Math.abs(X(p.x)-mx);if(dd<bd){bd=dd;bi=i}});
+  const p=sr.pts[bi];if(!p)return;const x=X(p.x);hl.setAttribute('x1',x);hl.setAttribute('x2',x);hl.style.display='';
+  const rows=vis.map(l=>({n:l.name,c:l.c,v:l.v[bi]})).filter(o=>o.v!=null).sort((a,b)=>b.v-a.v);
+  tip.innerHTML=`<div class="mut" style="margin-bottom:3px">${dm(p.d)}</div>`+rows.map(o=>`<div><span style="color:${o.c}">${esc(o.n)}</span><span class="num">${nf(o.v)}</span></div>`).join('');
+  tip.style.display='block';const tw=tip.offsetWidth;tip.style.left=Math.min(W-tw-4,Math.max(4,x+12-(x>W*.6?tw+24:0)))+'px';tip.style.top='14px'};
+ hit.addEventListener('pointermove',mv);hit.addEventListener('pointerdown',mv);hit.addEventListener('pointerleave',()=>{tip.style.display='none';hl.style.display='none'});
+ $('#leg').innerHTML=lines.map(l=>`<button data-id="${esc(l.id)}" class="${hidden.has(l.id)?'off':''}" aria-pressed="${!hidden.has(l.id)}"><i style="background:${l.c}"></i>${esc(l.name)}</button>`).join('');
+}
+
+function stockRow(p,f,locked,tt){
+ const t=tt??(p[f]||''),q=quote(t),miss=t&&!q,mi=M&&M.missing&&M.missing.includes(t);
+ let cr=null;if(t&&st.started&&q){const h=hold(p),fromC=st.iC>=0&&h.ch;const b=fromC&&(f==='c'||f==='d')?st.iC:st.iS;
+  const e=st.iC>=0&&h.ch&&(f==='a'||f==='b')?st.iC:st.kE;cr=ratio(t,e,b)-1}
+ const nm=!t?'<span class="co">–</span>':miss?`<span class="co warn">${mi?'Ikke funnet hos Yahoo':'Hentes ved neste oppdatering'}</span>`:`<span class="co" title="${esc(q.n)}">${esc(q.n)}</span>`;
+ return `<tr><td><input class="tk" id="f-${esc(p.id)}-${f}" data-id="${esc(p.id)}" data-f="${f}" value="${esc(t)}" list="uni" placeholder="Ticker" autocomplete="off" spellcheck="false" ${locked||!canWrite?'disabled':''} aria-label="Ticker">${nm}</td>
+ <td class="num">${q?nf(q.l):'–'}</td><td class="num ${cls(q&&q.d)}">${q?pc(q.d):'–'}</td><td class="num ${cls(q&&q.y)}">${q?pc(q.y):'–'}</td><td class="num ${cls(cr)}">${t?(st.started?pc(cr):'0,00%'):'–'}</td></tr>`;
+}
+function renderCards(){
+ const el=$('#cards'),a=document.activeElement,fid=a&&a.id,fv=a&&a.value,ss=a&&a.selectionStart;
+ if(!P.length){el.innerHTML=`<div class="pn empty">${API?'Ingen deltakere. Legg til den første.':'Laster deltakere…'}</div>`;return}
+ const now=Date.now(),l1=now>=TS,l2=now>=TW;
+ el.innerHTML=st.rows.map(x=>{const p=x.p,h=hold(p),after=st.iC>=0&&h.ch;
+  const rows=after?stockRow(p,'c',true,h.c)+stockRow(p,'d',true,h.d):stockRow(p,'a',l1)+stockRow(p,'b',l1);
+  const old=after?`<span>Før bytte: <span class="mono">${esc(h.a)} · ${esc(h.b)}</span></span>`:'';
+  const swap=after?old:`<span>Bytte 23.12:</span><input class="tk" id="f-${esc(p.id)}-c" data-id="${esc(p.id)}" data-f="c" value="${esc(p.c||'')}" list="uni" placeholder="Behold" ${l2||!canWrite?'disabled':''} aria-label="Ny aksje 1"><input class="tk" id="f-${esc(p.id)}-d" data-id="${esc(p.id)}" data-f="d" value="${esc(p.d||'')}" list="uni" placeholder="Behold" ${l2||!canWrite?'disabled':''} aria-label="Ny aksje 2"><span class="lk">${l2?'Stengt':'Tom = behold'}</span>`;
+  return `<article class="pn card"><div class="ch"><span class="sw" style="background:${col(x.i)}"></span><input id="f-${esc(p.id)}-name" data-id="${esc(p.id)}" data-f="name" value="${esc(p.name||'')}" placeholder="Navn" aria-label="Navn" ${canWrite?'':'disabled'}>
+  <span class="tot num ${cls(x.r)}">${pct(x.r)}</span>${canWrite&&!st.started?`<button class="del ${armed===p.id?'arm':''}" data-del="${esc(p.id)}">${armed===p.id?'Bekreft':'Slett'}</button>`:''}</div>
+  <table class="st"><thead><tr><th>Aksje</th><th>Kurs</th><th>Dag</th><th>YTD</th><th>Konk.</th></tr></thead><tbody>${rows}</tbody></table>
+  <div class="sw2">${swap}</div></article>`}).join('');
+ if(fid){const n=document.getElementById(fid);if(n&&!n.disabled){n.value=fv;n.focus();try{n.setSelectionRange(ss,ss)}catch(e){}}}
+}
+function render(){calc();renderTop();renderLB();drawChart();renderCards()}
+
+function send(b){busy++;const pr=(Q.q||Promise.resolve()).then(()=>api(b)).then(j=>{note(j&&!j.ok&&j.error?j.error:'');if(j&&j.participants){lastJ='';setP(j.participants)}return j}).catch(()=>{note('Kunne ikke lagre – sjekk nettverket og prøv igjen.');return null}).finally(()=>{busy--});Q.q=pr;return pr}
+function save(id,f,v){if(API)send({action:'update',id,field:f,value:v})}
+document.addEventListener('change',e=>{const t=e.target,id=t.dataset&&t.dataset.id,f=t.dataset&&t.dataset.f;if(!id||!f)return;
+ const p=P.find(x=>x.id===id);if(!p)return;let v=f==='name'?t.value.trim().slice(0,40):norm(t.value);
+ if(f==='c'&&v===p.a)v='';if(f==='d'&&v===p.b)v='';
+ if((f==='a'||f==='b')&&Date.now()>=TS)return;if((f==='c'||f==='d')&&Date.now()>=TW)return;
+ t.value=v;if((p[f]||'')!==v){p[f]=v;render();save(id,f,v)}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('.card input'))e.target.blur()});
+document.addEventListener('click',e=>{const d=e.target.closest('[data-del]');
+ if(d){const id=d.dataset.del;if(armed!==id){armed=id;renderCards();setTimeout(()=>{if(armed===id){armed=null;renderCards()}},3500)}else{armed=null;P=P.filter(x=>x.id!==id);render();send({action:'delete',id})}return}
+ const lb=e.target.closest('#leg button');if(lb){const id=lb.dataset.id;hidden.has(id)?hidden.delete(id):hidden.add(id);drawChart()}});
+$('#add').addEventListener('click',async()=>{if(!API){note('Lagring er ikke konfigurert ennå.');return}
+ const j=await send({action:'add',name:'Ny deltaker'});if(j&&j.id)setTimeout(()=>{const n=document.getElementById('f-'+j.id+'-name');if(n){n.focus();n.select()}},50)});
+
+function tick(){const now=Date.now(),T=[TS,TW,TE];let on=T.findIndex(t=>t>now);
+ T.forEach((t,i)=>{const el=$('#cd'+i),v=el.querySelector('.v'),ms=t-now;el.classList.toggle('on',i===on);el.classList.toggle('done',ms<=0);
+  if(ms<=0){v.textContent='Passert';return}const d=Math.floor(ms/864e5),h=Math.floor(ms/36e5)%24,m=Math.floor(ms/6e4)%60,s=Math.floor(ms/1e3)%60;
+  v.textContent=(d?d+'d ':'')+String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')});
+ if((now>=TS&&now-TS<1500)||(now>=TW&&now-TW<1500))renderCards()}
+setInterval(tick,1000);tick();
+
+async function loadM(){try{const r=await fetch('data/market.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();
+ if(!M||j.updated!==M.updated){M=j;trc={};$('#uni').innerHTML=Object.keys(M.t).sort().map(k=>`<option value="${esc(k)}">${esc(M.t[k].n)}</option>`).join('');render()}}
+ catch(e){if(!M)note('Markedsdata kunne ikke lastes.')}}
+loadM();setInterval(loadM,3e5);
+new ResizeObserver(()=>{if(M)drawChart()}).observe($('#fig'));
+
+async function api(b){const r=b?await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(b)}):await fetch(API+(API.includes('?')?'&':'?')+'t='+Date.now());if(!r.ok)throw r.status;return r.json()}
+function setP(l){const k=JSON.stringify(l);if(k===lastJ)return;lastJ=k;P=l;render()}
+async function poll(){if(!API||busy||document.hidden)return;try{const j=await api();if(j.participants){setP(j.participants);if(!busy)note('')}}catch(e){note('Deltakerdata kunne ikke hentes – prøver igjen.')}}
+(async()=>{try{const c=await (await fetch('config.json?t='+Date.now(),{cache:'no-store'})).json();if(c.api&&/^https:\/\/script\.google(usercontent)?\.com\//.test(c.api))API=c.api}catch(e){}
+ if(!API){note('Lagring er ikke konfigurert: legg inn Apps Script-URL-en i config.json.');renderCards();return}
+ await poll();setInterval(poll,2e4);document.addEventListener('visibilitychange',poll);
+})();
+}
+</script>
+</body>
+</html>
