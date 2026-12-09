@@ -175,7 +175,7 @@ const pp=v=>v==null||!isFinite(v)?'–':(v>0?'+':v<0?'−':'')+nf(Math.abs(v*100
 const cls=v=>v>1e-9?'up':v<-1e-9?'dn':'';
 const norm=t=>String(t||'').toUpperCase().trim().replace(/\.OL$/,'').replace(/[^A-Z0-9\-]/g,'').slice(0,12);
 const dm=d=>d?d.slice(8,10)+'.'+d.slice(5,7):'';
-let M=null,P=[],API=null,busy=0,lastJ='',canWrite=true,trc={},hidden=new Set(),armed=null,st={},Q={};
+let M=null,P=[],API=null,busy=0,lastJ='',loaded=false,canWrite=true,trc={},hidden=new Set(),armed=null,st={},Q={};
 
 function note(t){const n=$('#note');n.textContent=t||'';n.style.display=t?'block':'none'}
 function tr(t){if(t in trc)return trc[t];const s=M&&M.t[t];if(!s)return trc[t]=null;
@@ -213,7 +213,7 @@ function renderTop(){
 }
 
 function renderLB(){
- const tb=$('#lb');if(!P.length){tb.innerHTML='<tr><td colspan="5" class="mut" style="text-align:center;padding:24px">Ingen deltakere ennå</td></tr>';return}
+ const tb=$('#lb');if(!P.length){tb.innerHTML=`<tr><td colspan="5" class="mut" style="text-align:center;padding:24px">${loaded?'Ingen deltakere ennå':'Laster deltakere…'}</td></tr>`;return}
  const mx=Math.max(.0001,...st.rows.map(r=>Math.abs(r.r||0)),Math.abs(st.ix||0));
  const row=(x,k)=>{const h=hold(x.p),pk=(st.iC>=0&&h.ch?[h.c,h.d]:[h.a,h.b]).filter(Boolean).join(' · ')||'Mangler aksjer';
   const w=Math.abs(x.r||0)/mx*50,bl=(x.r||0)>=0?`left:50%;width:${w}%;background:var(--up)`:`right:50%;width:${w}%;background:var(--dn)`;
@@ -269,7 +269,7 @@ function stockRow(p,f,locked,tt){
 }
 function renderCards(){
  const el=$('#cards'),a=document.activeElement,fid=a&&a.id,fv=a&&a.value,ss=a&&a.selectionStart;
- if(!P.length){el.innerHTML=`<div class="pn empty">${API?'Ingen deltakere. Legg til den første.':'Laster deltakere…'}</div>`;return}
+ if(!P.length){el.innerHTML=`<div class="pn empty">${loaded?'Ingen deltakere. Legg til den første.':'Laster deltakere…'}</div>`;return}
  const now=Date.now(),l1=now>=TS,l2=now>=TW;
  el.innerHTML=st.rows.map(x=>{const p=x.p,h=hold(p),after=st.iC>=0&&h.ch;
   const rows=after?stockRow(p,'c',true,h.c)+stockRow(p,'d',true,h.d):stockRow(p,'a',l1)+stockRow(p,'b',l1);
@@ -283,7 +283,9 @@ function renderCards(){
 }
 function render(){calc();renderTop();renderLB();drawChart();renderCards()}
 
-function send(b){busy++;const pr=(Q.q||Promise.resolve()).then(()=>api(b)).then(j=>{note(j&&!j.ok&&j.error?j.error:'');if(j&&j.participants){lastJ='';setP(j.participants)}return j}).catch(()=>{note('Kunne ikke lagre – sjekk nettverket og prøv igjen.');return null}).finally(()=>{busy--});Q.q=pr;return pr}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function tryApi(b,n){for(let i=0;;i++){try{const j=await api(b);if(j&&j.ok===false&&/Lock|timeout|Service/i.test(j.error||'')&&i<n){await wait(1500);continue}return j}catch(e){if(i>=n)throw e;await wait(1500+i*1500)}}}
+function send(b){busy++;const pr=(Q.q||Promise.resolve()).then(()=>tryApi(b,b.action==='add'?0:2)).then(j=>{note(j&&!j.ok&&j.error?j.error:'');if(j&&j.participants){lastJ='';setP(j.participants)}return j}).catch(()=>{note('Lagringen ble ikke bekreftet – henter siste versjon. Sjekk at endringen står, ellers prøv igjen.');return null}).finally(()=>{busy--;if(!busy)setTimeout(poll,800)});Q.q=pr;return pr}
 function save(id,f,v){if(API)send({action:'update',id,field:f,value:v})}
 document.addEventListener('change',e=>{const t=e.target,id=t.dataset&&t.dataset.id,f=t.dataset&&t.dataset.f;if(!id||!f)return;
  const p=P.find(x=>x.id===id);if(!p)return;let v=f==='name'?t.value.trim().slice(0,40):norm(t.value);
@@ -311,8 +313,8 @@ loadM();setInterval(loadM,3e5);
 new ResizeObserver(()=>{if(M)drawChart()}).observe($('#fig'));
 
 async function api(b){const r=b?await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(b)}):await fetch(API+(API.includes('?')?'&':'?')+'t='+Date.now());if(!r.ok)throw r.status;return r.json()}
-function setP(l){const k=JSON.stringify(l);if(k===lastJ)return;lastJ=k;P=l;render()}
-async function poll(){if(!API||busy||document.hidden)return;try{const j=await api();if(j.participants){setP(j.participants);if(!busy)note('')}}catch(e){note('Deltakerdata kunne ikke hentes – prøver igjen.')}}
+function setP(l){loaded=true;const k=JSON.stringify(l);if(k===lastJ)return;lastJ=k;P=l;render()}
+async function poll(){if(!API||busy||document.hidden)return;try{const j=await tryApi(null,2);if(j.participants){setP(j.participants);if(!busy)note('')}}catch(e){note('Deltakerdata svarer tregt – prøver igjen automatisk.')}}
 (async()=>{try{const c=await (await fetch('config.json?t='+Date.now(),{cache:'no-store'})).json();if(c.api&&/^https:\/\/script\.google(usercontent)?\.com\//.test(c.api))API=c.api}catch(e){}
  if(!API){note('Lagring er ikke konfigurert: legg inn Apps Script-URL-en i config.json.');renderCards();return}
  await poll();setInterval(poll,2e4);document.addEventListener('visibilitychange',poll);
