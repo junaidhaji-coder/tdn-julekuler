@@ -2,7 +2,8 @@ name: Oppdater markedsdata
 
 on:
   schedule:
-    - cron: "41 8-16 * * 1-5"   # UTC = 09:41–17:41 norsk vintertid, man–fre
+    - cron: "*/15 8-17 * * 1-5"  # UTC: hvert kvarter 09–18:45 norsk tid (GitHub hopper ofte over kjøringer)
+    - cron: "7 19,21 * * 1-5"    # kveldskjøringer som sikrer sluttkurs
   workflow_dispatch:
 
 permissions:
