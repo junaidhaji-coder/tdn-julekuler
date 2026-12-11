@@ -267,7 +267,7 @@ function stockRow(p,f,locked,tt){
  return `<tr><td><input class="tk" id="f-${esc(p.id)}-${f}" data-id="${esc(p.id)}" data-f="${f}" value="${esc(t)}" list="uni" placeholder="Ticker" autocomplete="off" spellcheck="false" ${locked||!canWrite?'disabled':''} aria-label="Ticker">${nm}</td>
  <td class="num">${q?nf(q.l):'–'}</td><td class="num ${cls(q&&q.d)}">${q?pc(q.d):'–'}</td><td class="num ${cls(q&&q.y)}">${q?pc(q.y):'–'}</td><td class="num ${cls(cr)}">${t?(st.started?pc(cr):'0,00%'):'–'}</td></tr>`;
 }
-function renderCards(){
+function renderCards(){$('#add').style.display=Date.now()>=TS?'none':'';
  const el=$('#cards'),a=document.activeElement,fid=a&&a.id,fv=a&&a.value,ss=a&&a.selectionStart;
  if(!P.length){el.innerHTML=`<div class="pn empty">${loaded?'Ingen deltakere. Legg til den første.':'Laster deltakere…'}</div>`;return}
  const now=Date.now(),l1=now>=TS,l2=now>=TW;
@@ -313,7 +313,7 @@ loadM();setInterval(loadM,3e5);
 new ResizeObserver(()=>{if(M)drawChart()}).observe($('#fig'));
 
 async function api(b){const r=b?await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(b)}):await fetch(API+(API.includes('?')?'&':'?')+'t='+Date.now());if(!r.ok)throw r.status;return r.json()}
-function setP(l){loaded=true;const k=JSON.stringify(l);if(k===lastJ)return;lastJ=k;P=l;render()}
+function setP(l){loaded=true;if(Date.now()>=TS)l=l.filter(p=>p.a||p.b);const k=JSON.stringify(l);if(k===lastJ)return;lastJ=k;P=l;render()}
 let live=false,fails=0;
 async function poll(){if(!API||busy||document.hidden)return;try{const j=await tryApi(null,1);if(j.participants){live=true;fails=0;setP(j.participants);if(!busy)note('')}}catch(e){fails++;if(fails>=2&&!live)note(P.length?'Viser sist lagrede deltakerliste (oppdateres hvert 10. min). Får ikke kontakt med lagringen fra dette nettverket – endringer kan ikke lagres akkurat nå.':'Deltakerdata svarer tregt – prøver igjen automatisk.');else if(fails>=2)note('Lagringen svarer tregt – prøver igjen automatisk.')}}
 async function staticP(){try{const j=await (await fetch('data/participants.json?t='+Date.now(),{cache:'no-store'})).json();if(!live&&j.participants&&j.participants.length)setP(j.participants)}catch(e){}}
