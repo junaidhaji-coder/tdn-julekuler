@@ -314,10 +314,12 @@ new ResizeObserver(()=>{if(M)drawChart()}).observe($('#fig'));
 
 async function api(b){const r=b?await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(b)}):await fetch(API+(API.includes('?')?'&':'?')+'t='+Date.now());if(!r.ok)throw r.status;return r.json()}
 function setP(l){loaded=true;const k=JSON.stringify(l);if(k===lastJ)return;lastJ=k;P=l;render()}
-async function poll(){if(!API||busy||document.hidden)return;try{const j=await tryApi(null,2);if(j.participants){setP(j.participants);if(!busy)note('')}}catch(e){note('Deltakerdata svarer tregt – prøver igjen automatisk.')}}
+let live=false,fails=0;
+async function poll(){if(!API||busy||document.hidden)return;try{const j=await tryApi(null,1);if(j.participants){live=true;fails=0;setP(j.participants);if(!busy)note('')}}catch(e){fails++;if(fails>=2&&!live)note(P.length?'Viser sist lagrede deltakerliste (oppdateres hvert 10. min). Får ikke kontakt med lagringen fra dette nettverket – endringer kan ikke lagres akkurat nå.':'Deltakerdata svarer tregt – prøver igjen automatisk.');else if(fails>=2)note('Lagringen svarer tregt – prøver igjen automatisk.')}}
+async function staticP(){try{const j=await (await fetch('data/participants.json?t='+Date.now(),{cache:'no-store'})).json();if(!live&&j.participants&&j.participants.length)setP(j.participants)}catch(e){}}
 (async()=>{try{const c=await (await fetch('config.json?t='+Date.now(),{cache:'no-store'})).json();if(c.api&&/^https:\/\/script\.google(usercontent)?\.com\//.test(c.api))API=c.api}catch(e){}
  if(!API){note('Lagring er ikke konfigurert: legg inn Apps Script-URL-en i config.json.');renderCards();return}
- await poll();setInterval(poll,2e4);document.addEventListener('visibilitychange',poll);
+ staticP();await poll();setInterval(poll,2e4);setInterval(()=>{if(!live)staticP()},12e4);document.addEventListener('visibilitychange',poll);
 })();
 }
 </script>
