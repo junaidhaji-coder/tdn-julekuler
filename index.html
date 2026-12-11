@@ -113,7 +113,7 @@ header::before{content:"";position:absolute;inset:0;opacity:.18;background-image
 .card .ch{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--ln)}
 .card .sw{width:4px;align-self:stretch;border-radius:2px;flex:none}
 .card .ch input{flex:1;background:transparent;border:1px solid transparent;border-radius:4px;padding:5px 6px;font-size:16px;font-weight:600}
-.card .ch input:hover{border-color:var(--ln)}
+.card .ch input:hover:not(:disabled){border-color:var(--ln)}.card .ch input:disabled{opacity:1;color:var(--ink)}
 .card .tot{font-size:16px;font-weight:600;white-space:nowrap}
 .del{background:transparent;border:1px solid var(--ln);border-radius:4px;color:var(--mut);min-height:30px;padding:0 8px;cursor:pointer;font-size:12px;white-space:nowrap}
 .del.arm{border-color:var(--dn);color:var(--dn)}
@@ -275,7 +275,7 @@ function renderCards(){$('#add').style.display=Date.now()>=TS?'none':'';
   const rows=after?stockRow(p,'c',true,h.c)+stockRow(p,'d',true,h.d):stockRow(p,'a',l1)+stockRow(p,'b',l1);
   const old=after?`<span>Før bytte: <span class="mono">${esc(h.a)} · ${esc(h.b)}</span></span>`:'';
   const swap=after?old:`<span>Bytte 23.12:</span><input class="tk" id="f-${esc(p.id)}-c" data-id="${esc(p.id)}" data-f="c" value="${esc(p.c||'')}" list="uni" placeholder="Behold" ${l2||!canWrite?'disabled':''} aria-label="Ny aksje 1"><input class="tk" id="f-${esc(p.id)}-d" data-id="${esc(p.id)}" data-f="d" value="${esc(p.d||'')}" list="uni" placeholder="Behold" ${l2||!canWrite?'disabled':''} aria-label="Ny aksje 2"><span class="lk">${l2?'Stengt':'Tom = behold'}</span>`;
-  return `<article class="pn card"><div class="ch"><span class="sw" style="background:${col(x.i)}"></span><input id="f-${esc(p.id)}-name" data-id="${esc(p.id)}" data-f="name" value="${esc(p.name||'')}" placeholder="Navn" aria-label="Navn" ${canWrite?'':'disabled'}>
+  return `<article class="pn card"><div class="ch"><span class="sw" style="background:${col(x.i)}"></span><input id="f-${esc(p.id)}-name" data-id="${esc(p.id)}" data-f="name" value="${esc(p.name||'')}" placeholder="Navn" aria-label="Navn" ${canWrite&&!l1?'':'disabled'}>
   <span class="tot num ${cls(x.r)}">${pct(x.r)}</span>${canWrite&&!st.started?`<button class="del ${armed===p.id?'arm':''}" data-del="${esc(p.id)}">${armed===p.id?'Bekreft':'Slett'}</button>`:''}</div>
   <table class="st"><thead><tr><th>Aksje</th><th>Kurs</th><th>Dag</th><th>YTD</th><th>Konk.</th></tr></thead><tbody>${rows}</tbody></table>
   <div class="sw2">${swap}</div></article>`}).join('');
@@ -290,7 +290,7 @@ function save(id,f,v){if(API)send({action:'update',id,field:f,value:v})}
 document.addEventListener('change',e=>{const t=e.target,id=t.dataset&&t.dataset.id,f=t.dataset&&t.dataset.f;if(!id||!f)return;
  const p=P.find(x=>x.id===id);if(!p)return;let v=f==='name'?t.value.trim().slice(0,40):norm(t.value);
  if(f==='c'&&v===p.a)v='';if(f==='d'&&v===p.b)v='';
- if((f==='a'||f==='b')&&Date.now()>=TS)return;if((f==='c'||f==='d')&&Date.now()>=TW)return;
+ if((f==='a'||f==='b'||f==='name')&&Date.now()>=TS)return;if((f==='c'||f==='d')&&Date.now()>=TW)return;
  t.value=v;if((p[f]||'')!==v){p[f]=v;render();save(id,f,v)}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('.card input'))e.target.blur()});
 document.addEventListener('click',e=>{const d=e.target.closest('[data-del]');
