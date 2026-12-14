@@ -309,10 +309,10 @@ setInterval(tick,1000);tick();
 async function loadM(){try{const r=await fetch('data/market.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();
  if(!M||j.updated!==M.updated){M=j;trc={};$('#uni').innerHTML=Object.keys(M.t).sort().map(k=>`<option value="${esc(k)}">${esc(M.t[k].n)}</option>`).join('');render()}}
  catch(e){if(!M)note('Markedsdata kunne ikke lastes.')}}
-loadM();setInterval(loadM,3e5);
+loadM();setInterval(()=>{if(!document.hidden)loadM()},6e4);document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadM()});
 new ResizeObserver(()=>{if(M)drawChart()}).observe($('#fig'));
 
-async function api(b){const r=b?await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(b)}):await fetch(API+(API.includes('?')?'&':'?')+'t='+Date.now());if(!r.ok)throw r.status;return r.json()}
+async function api(b){const r=b?await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(b)}):await fetch(API+(API.includes('?')?'&':'?')+'refresh=1&t='+Date.now());if(!r.ok)throw r.status;return r.json()}
 function setP(l){loaded=true;if(Date.now()>=TS)l=l.filter(p=>p.a||p.b);const k=JSON.stringify(l);if(k===lastJ)return;lastJ=k;P=l;render()}
 let live=false,fails=0;
 async function poll(){if(!API||busy||document.hidden)return;try{const j=await tryApi(null,1);if(j.participants){live=true;fails=0;setP(j.participants);if(!busy)note('')}}catch(e){fails++;if(fails>=2&&!live)note(P.length?'Viser sist lagrede deltakerliste (oppdateres hvert 10. min). Får ikke kontakt med lagringen fra dette nettverket – endringer kan ikke lagres akkurat nå.':'Deltakerdata svarer tregt – prøver igjen automatisk.');else if(fails>=2)note('Lagringen svarer tregt – prøver igjen automatisk.')}}
