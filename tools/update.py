@@ -83,6 +83,7 @@ def main():
     if ix and any(ix["c"][i] is None for i in recent):
         need.append("OSEBX")
     filled = 0
+    holes = {s: [i for i in recent if (ix["c"] if s == "OSEBX" else tick[s]["c"])[i] is None] for s in need}
     if need and recent:
         try:
             idf = yf.download([s + ".OL" for s in need], period="8d", interval="60m", auto_adjust=False,
@@ -107,6 +108,35 @@ def main():
         except Exception as e:
             print("intradag-utfylling feilet:", e)
     print("utfylt fra intradag:", filled)
+    # Presise sluttkurser for deltakernes aksjer og OSEBX: Yahoo-metadata (previousClose = offisiell
+    # sluttkurs forrige handelsdag, regularMarketPrice = siste kurs) overstyrer timesutfyllingen.
+    closed_now = now.weekday() >= 5 or now.hour * 60 + now.minute >= 16 * 60 + 35
+    exact = 0
+    for s in [t for t in extra if t in holes] + (["OSEBX"] if "OSEBX" in holes else []):
+        try:
+            tk = yf.Ticker(s + ".OL")
+            tk.history(period="1d", interval="1m")
+            md = tk.history_metadata or {}
+        except Exception:
+            continue
+        rmt, price = md.get("regularMarketTime"), md.get("regularMarketPrice")
+        prev = md.get("previousClose") or md.get("chartPreviousClose")
+        if not rmt:
+            continue
+        try:
+            sdate = (dt.datetime.fromtimestamp(rmt, OSLO) if isinstance(rmt, (int, float))
+                     else rmt.tz_convert(OSLO) if getattr(rmt, "tzinfo", None) else rmt.tz_localize("UTC").tz_convert(OSLO)).date()
+        except Exception:
+            continue
+        before = [x for x in dates if x < sdate]
+        tgt = ix["c"] if s == "OSEBX" else tick[s]["c"]
+        for i in holes[s]:
+            d = dates[i]
+            if d == sdate and price and (sdate < today or closed_now):
+                tgt[i] = round(float(price), 4); exact += 1
+            elif before and d == before[-1] and prev:
+                tgt[i] = round(float(prev), 4); exact += 1
+    print("presise sluttkurser fra metadata:", exact)
     last = dates[-1] if dates else None
     closed = bool(last) and (last < today or now.hour * 60 + now.minute >= 16 * 60 + 35 or now.weekday() >= 5)
     final = bool(last) and END.isoformat() in [d.isoformat() for d in dates] and (last > END or closed)
