@@ -76,6 +76,37 @@ def main():
             r["n"] = names.get(s, s)
             tick[s] = r
     ix = series("OSEBX.OL")
+    # Yahoo mangler av og til dagsbarer (særlig siste handelsdag). Fyll hull de siste 7 dagene
+    # med siste 60-minutterskurs samme dag. Neste kjøring overskriver når dagsbaren kommer.
+    recent = [i for i, d in enumerate(dates) if (today - d).days <= 7]
+    need = [s for s in syms if s in tick and any(tick[s]["c"][i] is None for i in recent)]
+    if ix and any(ix["c"][i] is None for i in recent):
+        need.append("OSEBX")
+    filled = 0
+    if need and recent:
+        try:
+            idf = yf.download([s + ".OL" for s in need], period="8d", interval="60m", auto_adjust=False,
+                              group_by="ticker", threads=True, progress=False)
+            for s in need:
+                try:
+                    cl = idf[s + ".OL"]["Close"].dropna()
+                except KeyError:
+                    continue
+                if cl.empty:
+                    continue
+                if cl.index.tz is not None:
+                    cl.index = cl.index.tz_convert(OSLO)
+                byday = {}
+                for ts, v in cl.items():
+                    byday[ts.date()] = float(v)  # siste verdi per dag
+                tgt = ix["c"] if s == "OSEBX" else tick[s]["c"]
+                for i in recent:
+                    if tgt[i] is None and dates[i] in byday:
+                        tgt[i] = round(byday[dates[i]], 4)
+                        filled += 1
+        except Exception as e:
+            print("intradag-utfylling feilet:", e)
+    print("utfylt fra intradag:", filled)
     last = dates[-1] if dates else None
     closed = bool(last) and (last < today or now.hour * 60 + now.minute >= 16 * 60 + 35 or now.weekday() >= 5)
     final = bool(last) and END.isoformat() in [d.isoformat() for d in dates] and (last > END or closed)
