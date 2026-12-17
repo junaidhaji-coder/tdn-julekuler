@@ -203,7 +203,7 @@ function calc(){
 function renderTop(){
  const s=$('#status');
  s.innerHTML=st.final?'Endelig resultat · fryst':!st.started?'<i></i>Før start':(st.iC>=0?'<i></i>Pågår · etter bytte':'<i></i>Pågår');
- if(M){const u=new Date(M.updated);$('#upd').textContent='Markedsdata: '+u.toLocaleString('nb-NO',{timeZone:'Europe/Oslo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(',','');
+ if(M){const u=new Date(M.updated);$('#upd').textContent='Markedsdata: '+u.toLocaleString('nb-NO',{timeZone:'Europe/Oslo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(',','')+(M.src||'');
   $('#ft2').textContent='Siste kurs '+dm(M.last)+(M.closed?' (close)':' (intradag)');
   const q=M.idx.c,l=li(q);$('#kxv').textContent=nf(q[l]);$('#kxd').innerHTML=`<span class="${cls(st.ixd)}">${pct(st.ixd)}</span>`;
   $('#kxs').innerHTML=st.started?`Konkurranse <span class="${cls(st.ix)}">${pct(st.ix)}</span>`:'Konkurranse 0,00 %';}
@@ -306,8 +306,16 @@ function tick(){const now=Date.now(),T=[TS,TW,TE];let on=T.findIndex(t=>t>now);
  if((now>=TS&&now-TS<1500)||(now>=TW&&now-TW<1500))renderCards()}
 setInterval(tick,1000);tick();
 
-async function loadM(){try{const r=await fetch('data/market.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();
- if(!M||j.updated!==M.updated){M=j;trc={};$('#uni').innerHTML=Object.keys(M.t).sort().map(k=>`<option value="${esc(k)}">${esc(M.t[k].n)}</option>`).join('');render()}}
+let lastKey='';
+async function loadI(){try{const r=await fetch('data/infront.json?t='+Date.now(),{cache:'no-store'});return r.ok?await r.json():null}catch(e){return null}}
+function mergeI(m,I){if(!I||!I.q||!I.date||!I.time||!m.dates.length)return;const it=Date.parse(I.time),mt=Date.parse(m.updated);
+ if(!(it>mt-15*60e3))return;const lastD=m.dates[m.dates.length-1];if(I.date<lastD)return;
+ if(I.date!==lastD){m.dates.push(I.date);for(const k in m.t)m.t[k].c.push(null);m.idx.c.push(null)}
+ const n=m.dates.length-1,put=(a,o)=>{if(o.prev!=null&&n>0)a[n-1]=o.prev;if(o.last)a[n]=o.last};
+ for(const k in I.q)if(m.t[k])put(m.t[k].c,I.q[k]);if(I.osebx)put(m.idx.c,I.osebx);
+ m.last=I.date;m.closed=false;m.updated=I.time;m.src=' (Infront)'}
+async function loadM(){try{const r=await fetch('data/market.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();const I=await loadI();const key=j.updated+'|'+(I&&I.time);
+ if(key!==lastKey){lastKey=key;mergeI(j,I);M=j;trc={};$('#uni').innerHTML=Object.keys(M.t).sort().map(k=>`<option value="${esc(k)}">${esc(M.t[k].n)}</option>`).join('');render()}}
  catch(e){if(!M)note('Markedsdata kunne ikke lastes.')}}
 loadM();setInterval(()=>{if(!document.hidden)loadM()},6e4);document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadM()});
 new ResizeObserver(()=>{if(M)drawChart()}).observe($('#fig'));
