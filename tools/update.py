@@ -137,6 +137,17 @@ def main():
             elif before and d == before[-1] and prev:
                 tgt[i] = round(float(prev), 4); exact += 1
     print("presise sluttkurser fra metadata:", exact)
+    # Kvalitetssjekk: ikke overskriv gode data med en feilslått nedlasting fra Yahoo.
+    probs = []
+    if not ix or not any(v is not None for v in ix['c'][-5:]):
+        probs.append('OSEBX mangler')
+    if len(tick) < 200:
+        probs.append(f'bare {len(tick)} tickere')
+    lost = [t for t in extra if t in names and t not in tick]
+    if lost:
+        probs.append('mangler deltakeraksjer: ' + ' '.join(lost))
+    if probs:
+        print('AVBRUTT – data ikke lagret:', '; '.join(probs)); sys.exit(2)
     last = dates[-1] if dates else None
     closed = bool(last) and (last < today or now.hour * 60 + now.minute >= 16 * 60 + 35 or now.weekday() >= 5)
     final = bool(last) and END.isoformat() in [d.isoformat() for d in dates] and (last > END or closed)
