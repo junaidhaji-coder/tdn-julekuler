@@ -205,7 +205,7 @@ function renderTop(){
  s.innerHTML=st.final?'Endelig resultat · fryst':!st.started?'<i></i>Før start':(st.iC>=0?'<i></i>Pågår · etter bytte':'<i></i>Pågår');
  if(M){const u=new Date(M.updated);$('#upd').textContent='Markedsdata: '+u.toLocaleString('nb-NO',{timeZone:'Europe/Oslo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(',','')+(M.src||'');
   $('#ft2').textContent='Siste kurs '+dm(M.last)+(M.closed?' (close)':' (intradag)');
-  const q=M.idx.c,l=li(q);$('#kxv').textContent=nf(q[l]);$('#kxd').innerHTML=`<span class="${cls(st.ixd)}">${pct(st.ixd)}</span>`;
+  const q=M.idx.c,l=li(q);$('#kxv').textContent=l>=0?nf(q[l]):'–';$('#kxd').innerHTML=`<span class="${cls(st.ixd)}">${pct(st.ixd)}</span>`;
   $('#kxs').innerHTML=st.started?`Konkurranse <span class="${cls(st.ix)}">${pct(st.ix)}</span>`:'Konkurranse 0,00 %';}
  const L=st.rank&&st.rank[0];
  if(L&&st.started&&L.r!=null){$('#klv').textContent=L.p.name||'–';$('#kls').innerHTML=`<span class="${cls(L.r)}">${pct(L.r)}</span>`;$('#kld').textContent=st.final?'Vinner':''}
@@ -315,8 +315,9 @@ function mergeI(m,I){if(!I||!I.q||!I.date||!I.time||!m.dates.length)return;const
  for(const k in I.q)if(m.t[k])put(m.t[k].c,I.q[k]);if(I.osebx)put(m.idx.c,I.osebx);
  m.last=I.date;m.closed=false;m.updated=I.time;m.src=' (Infront)'}
 async function loadM(){try{const r=await fetch('data/market.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();const I=await loadI();const key=j.updated+'|'+(I&&I.time);
+ if(!j||!j.idx||!Array.isArray(j.dates)||!j.dates.length||j.idx.c.length!==j.dates.length||!j.idx.c.some(v=>v!=null)||!j.t||Object.keys(j.t).length<50)throw 'ugyldig';
  if(key!==lastKey){lastKey=key;mergeI(j,I);M=j;trc={};$('#uni').innerHTML=Object.keys(M.t).sort().map(k=>`<option value="${esc(k)}">${esc(M.t[k].n)}</option>`).join('');render()}}
- catch(e){if(!M)note('Markedsdata kunne ikke lastes.')}}
+ catch(e){if(e!=='ugyldig')console.error(e);if(!M)note('Markedsdata kunne ikke lastes.')}}
 loadM();setInterval(()=>{if(!document.hidden)loadM()},6e4);document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadM()});
 new ResizeObserver(()=>{if(M)drawChart()}).observe($('#fig'));
 
