@@ -63,7 +63,7 @@ header::before{content:"";position:absolute;inset:0;opacity:.18;background-image
 </style>
 <div class="wrap"><section class="kpis" id="kpis">
  <div class="kpi pn" id="cd0"><div class="l">Start <span>10.12 · close</span></div><div class="v num">–</div><div class="s">Startkurs = sluttkurs 10.12</div></div>
- <div class="kpi pn" id="cd1"><div class="l">Byttefrist <span>23.12 · 16:00</span></div><div class="v num">–</div><div class="s">Bytte til sluttkurs 23.12</div></div>
+ <div class="kpi pn" id="cd1"><div class="l">Byttefrist <span>23.12 · 16:25</span></div><div class="v num">–</div><div class="s">Bytte til sluttkurs 23.12</div></div>
  <div class="kpi pn" id="cd2"><div class="l">Slutt <span>08.01 · close</span></div><div class="v num">–</div><div class="s">Stilling fryses etter close</div></div>
  <div class="kpi pn" id="kx"><div class="l">OSEBX <span id="kxd">–</span></div><div class="v num" id="kxv">–</div><div class="s num" id="kxs">–</div></div>
  <div class="kpi pn" id="kl"><div class="l">Leder <span id="kld"></span></div><div class="v" id="klv">–</div><div class="s num" id="kls">–</div></div>
@@ -149,7 +149,7 @@ details li{margin:3px 0;break-inside:avoid}
  <details class="pn"><summary>Regler</summary><ul>
   <li>Start: sluttkurs 10.12.2026. Slutt: sluttkurs 08.01.2027.</li>
   <li>To Oslo Børs-aksjer per deltaker, likevektet 50/50.</li>
-  <li>Bytte av én eller begge aksjer til sluttkurs 23.12.2026. Frist kl. 16:00.</li>
+  <li>Bytte av én eller begge aksjer til sluttkurs 23.12.2026. Frist kl. 16:25.</li>
   <li>Ved bytte rebalanseres porteføljen 50/50; opptjent avkastning beholdes og videreføres (rentes rente).</li>
   <li>Utbytte inngår i totalavkastningen (reinvestert på eks-dato).</li>
   <li>Ingen krav til likviditet eller minstekurs. Høyest totalavkastning vinner.</li>
@@ -162,7 +162,7 @@ details li{margin:3px 0;break-inside:avoid}
 <script>
 {
 const S='2026-12-10',C='2026-12-23',E='2027-01-08';
-const TS=Date.UTC(2026,11,10,15,25),TW=Date.UTC(2026,11,23,15,0),TE=Date.UTC(2027,0,8,15,25);
+const TS=Date.UTC(2026,11,10,15,25),TW=Date.UTC(2026,11,23,15,25),TE=Date.UTC(2027,0,8,15,25);
 const SESS=['2026-12-10','2026-12-11','2026-12-14','2026-12-15','2026-12-16','2026-12-17','2026-12-18','2026-12-21','2026-12-22','2026-12-23','2026-12-28','2026-12-29','2026-12-30','2027-01-04','2027-01-05','2027-01-06','2027-01-07','2027-01-08'];
 const COL=['#e3b341','#5ab0ff','#c792ea','#4fd1c5','#ff9e64','#f472b6','#a3e635','#94a3b8','#ffd580','#7dd3fc'];
 const col=i=>COL[i]||`hsl(${(i*67)%360} 70% 65%)`;
